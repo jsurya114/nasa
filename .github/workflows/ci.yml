@@ -129,7 +129,12 @@ jobs:
             echo "::error::A production build accepted the placeholder bundle ID"
             exit 1
           fi
-          if APP_ENV=production NASA_WEB_ORIGIN=https://app.example.com NASA_API_ORIGIN=https://api.example.com NASA_APP_ID=com.nasatest.app EAS_PROJECT_ID=ci npx expo config --json > /dev/null 2>&1; then
+          # assets/ holds NASA's artwork, which production accepts; a copy with Expo's placeholder splash put back must be refused
+          APP_ENV=production NASA_WEB_ORIGIN=https://app.example.com NASA_API_ORIGIN=https://api.example.com NASA_APP_ID=com.nasatest.app EAS_PROJECT_ID=ci npx expo config --json > /dev/null
+          placeholder_art="$(mktemp -d)"
+          cp assets/* "$placeholder_art"/
+          cp test-fixtures/expo-placeholder-splash-icon.png "$placeholder_art/splash-icon.png"
+          if APP_ENV=production NASA_WEB_ORIGIN=https://app.example.com NASA_API_ORIGIN=https://api.example.com NASA_APP_ID=com.nasatest.app EAS_PROJECT_ID=ci NASA_ASSETS_DIR="$placeholder_art" npx expo config --json > /dev/null 2>&1; then
             echo "::error::A production build accepted Expo's placeholder artwork"
             exit 1
           fi
