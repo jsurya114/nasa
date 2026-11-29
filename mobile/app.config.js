@@ -89,6 +89,8 @@ module.exports = {
   expo: {
     name: appEnv === "production" ? "NASA Logistics" : `NASA Logistics (${appEnv})`,
     slug: "nasa-logistics",
+    // The Expo project lives in the company account, not the personal account that signs in to build it
+    owner: "nasa-logistics-carriers-llc",
     version: "0.1.0",
     orientation: "portrait",
     icon: `${assets}/icon.png`,

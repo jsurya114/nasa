@@ -143,7 +143,12 @@ test("preview and production stop on the placeholder bundle ID or a malformed on
 
 test("production stops without the Expo project or with Expo's placeholder artwork", () => {
   assert.throws(() => loadConfig({ APP_ENV: "production", ...HTTPS_ORIGINS }), /EAS_PROJECT_ID/);
-  assert.throws(() => loadConfig({ APP_ENV: "production", ...HTTPS_ORIGINS, EAS_PROJECT_ID: "p" }), /placeholder/);
+  // The shipped assets are NASA's artwork; a copy with Expo's placeholder splash put back must still be refused
+  const withPlaceholder = mkdtempSync(join(require("node:os").tmpdir(), "nasa-placeholder-"));
+  for (const f of readdirSync(join(__dirname, "assets"))) copyFileSync(join(__dirname, "assets", f), join(withPlaceholder, f));
+  copyFileSync(join(__dirname, "test-fixtures", "expo-placeholder-splash-icon.png"), join(withPlaceholder, "splash-icon.png"));
+  assert.throws(() => loadConfig({ APP_ENV: "production", ...HTTPS_ORIGINS, EAS_PROJECT_ID: "p", NASA_ASSETS_DIR: withPlaceholder }), /placeholder/);
+  assert.doesNotThrow(() => loadConfig({ APP_ENV: "production", ...HTTPS_ORIGINS, EAS_PROJECT_ID: "p" }), "NASA's artwork in assets/ passes");
   assert.doesNotThrow(() => loadConfig({ APP_ENV: "preview", ...HTTPS_ORIGINS }), "preview can test before the artwork exists");
 });
 
