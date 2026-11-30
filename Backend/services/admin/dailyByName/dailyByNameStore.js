@@ -67,7 +67,7 @@ export const loadDailyLookups = async (db, { mainCodes, uploadDate }) => {
 };
 
 // Creates each placed driver's day: a dashboard row (as a hand entry makes it: route, first and last sequence, packages) and one delivery per
-// sequence in the file. A day that exists and is not paid gets only the sequences it does not have yet; the counts are then worked out again by
+// parcel in the file (a sequence number with two different parcels gets two). A day that exists and is not paid gets only the sequences it does not have yet; the counts are then worked out again by
 // the daily upload's usual steps. A paid day is never in the plan. Returns how many days were created and extended.
 export const applyDailyPlan = async (db, plan, uploadDate) => {
   let created = 0;
@@ -95,6 +95,15 @@ export const applyDailyPlan = async (db, plan, uploadDate) => {
        SELECT $1, $2::date, $3, s, s || '-' || $4, $5 FROM unnest($6::int[]) AS s
         WHERE NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.dashboard_data_id = $5 AND d.sequence_number = s)`,
       [p.driverId, uploadDate, p.route.id, p.route.code, dayId, seqs]);
+    // A second (third...) parcel on a sequence number is its own delivery, under its "#n" code.
+    const extras = p.extras ?? [];
+    if (extras.length) {
+      await db.query(
+        `INSERT INTO deliveries (driver_id, driver_set_date, route_id, sequence_number, seq_route_code, dashboard_data_id)
+         SELECT $1, $2::date, $3, e.s, e.code, $4 FROM unnest($5::int[], $6::text[]) AS e(s, code)
+          WHERE NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.dashboard_data_id = $4 AND d.seq_route_code = e.code)`,
+        [p.driverId, uploadDate, p.route.id, dayId, extras.map((e) => e.seq), extras.map((e) => e.code)]);
+    }
     await db.query(
       `UPDATE dashboard_data SET packages = (SELECT count(*) FROM deliveries WHERE dashboard_data_id = $1) WHERE id = $1`, [dayId]);
   }

@@ -11,7 +11,9 @@ import { driverNameKey } from '../driverName.js';
 // - The app keeps one delivery per route, sequence and day. When the file gives two drivers the same sequence numbers on one main route, the
 //   later one (in file order) is put on a sub-route of that main route with the SAME prices that is free for those numbers, so nobody's pay
 //   changes; if there is none, that driver's rows are not added and are reported.
-// - One delivery per sequence, as the old method: a sequence a driver has twice counts once.
+// - One delivery per parcel. The carrier sometimes gives two different parcels (different tracking numbers, different addresses) the same
+//   sequence number; each is a delivery, so the driver's total matches the file. The first parcel on a number keeps the usual code, the next
+//   ones get "#2", "#3" (in file order). The same tracking number listed twice is one parcel.
 // - Nothing is ever dropped without being counted: every row lands in exactly one count.
 
 export const DATE_PREFIX = /^\d{4}-/;
@@ -28,6 +30,8 @@ export const mainRouteCodeOf = (route) => {
 // still match whatever was entered by hand.
 export const oldCodeOf = (row) => `${row.Sequence}${row.Route ? row.Route.toString().substring(4) : ''}`;
 export const codeFor = (seq, routeCode) => `${seq}-${routeCode}`;
+// The code of the n-th parcel (n >= 2) that shares a sequence number with another parcel of the same driver's day.
+export const extraParcelCode = (seq, routeCode, n) => `${codeFor(seq, routeCode)}#${n}`;
 
 export const COUNTS = Object.freeze([
   'placed', 'unreadable', 'name_not_matched', 'driver_disabled', 'route_not_in_app', 'route_disabled', 'route_without_city', 'paid_day', 'clash',
@@ -83,7 +87,7 @@ export const planDailyDrivers = (rows, lookups) => {
       list.set(key, entry);
       return;
     }
-    candidates.push({ index, seq, main, cityId, driver });
+    candidates.push({ index, seq, main, cityId, driver, tracking: String(row.TrackingNo ?? '').trim() });
   });
 
   // 2. Each driver's rows on each main route, in file order.
@@ -155,8 +159,24 @@ export const planDailyDrivers = (rows, lookups) => {
     }
     for (const s of seqs) taken.set(`${route.id}|${s}`, g.driver.id);
     const key = `${g.driver.id}|${route.id}`;
-    const placement = placements.get(key) ?? { driverId: g.driver.id, driverName: g.driver.name, route, seqs: new Set(), parcels: 0, dayRow };
-    for (const r of g.rows) { placement.seqs.add(r.seq); codes[r.index] = codeFor(r.seq, route.code); placedRows.add(r.index); }
+    const placement = placements.get(key) ?? { driverId: g.driver.id, driverName: g.driver.name, route, seqs: new Set(), extras: [], parcels: 0, dayRow, parcelsOn: new Map() };
+    for (const r of g.rows) {
+      placement.seqs.add(r.seq);
+      placedRows.add(r.index);
+      // Parcels on this number so far, by tracking number; a row without one is taken as the number's first parcel.
+      const onSeq = placement.parcelsOn.get(r.seq) ?? [];
+      let n = onSeq.indexOf(r.tracking) + 1;
+      if (n === 0) {
+        if (r.tracking === '' && onSeq.length > 0) n = 1;
+        else { onSeq.push(r.tracking); n = onSeq.length; }
+      }
+      placement.parcelsOn.set(r.seq, onSeq);
+      if (n === 1) codes[r.index] = codeFor(r.seq, route.code);
+      else {
+        codes[r.index] = extraParcelCode(r.seq, route.code, n);
+        if (!placement.extras.some((e) => e.code === codes[r.index])) placement.extras.push({ seq: r.seq, code: codes[r.index] });
+      }
+    }
     placement.parcels += g.rows.length;
     placements.set(key, placement);
     counts.placed += g.rows.length;
@@ -171,7 +191,7 @@ export const planDailyDrivers = (rows, lookups) => {
   return {
     codes,
     jobs: [...jobs],
-    placements: [...placements.values()],
+    placements: [...placements.values()].map(({ parcelsOn, ...placement }) => placement),
     counts: { inFile: rows.length, ...counts },
     unmatchedNames: listOf(unmatched),
     disabledDrivers: listOf(disabled),
