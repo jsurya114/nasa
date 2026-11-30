@@ -107,10 +107,27 @@ test('a paid day is never changed: its rows are counted and listed', () => {
   assert.deepEqual([plan.placements.length, plan.counts.paid_day, plan.paidDays[0].route], [0, 1, 'TST 001-1']);
 });
 
-test('a sequence a driver has twice is one delivery, as in the old method', () => {
+test('the same parcel (same tracking number) listed twice is one delivery', () => {
   const plan = planDailyDrivers([row('1106-TST 002-1', 7, 'Bo Li'), row('1106-TST 002-1', 7, 'Bo Li')], lookups());
   assert.deepEqual([...plan.placements[0].seqs], [7]);
+  assert.deepEqual(plan.placements[0].extras, []);
+  assert.deepEqual(plan.codes, ['7-TST 002-1', '7-TST 002-1']);
   assert.equal(plan.placements[0].parcels, 2);
+});
+
+test('different parcels the carrier gave the same sequence number are each a delivery', () => {
+  const parcel = (Sequence, TrackingNo) => ({ Route: '1112-TST 002-1', Sequence, DriverName: 'Bo Li', TrackingNo });
+  const plan = planDailyDrivers([parcel(181, 'A1'), parcel(182, 'B1'), parcel(182, 'B2'), parcel(183, 'C1'), parcel(182, 'B3'), parcel(182, 'B2')], lookups());
+  assert.deepEqual(plan.codes, ['181-TST 002-1', '182-TST 002-1', '182-TST 002-1#2', '183-TST 002-1', '182-TST 002-1#3', '182-TST 002-1#2']);
+  assert.deepEqual([...plan.placements[0].seqs], [181, 182, 183]);
+  assert.deepEqual(plan.placements[0].extras, [{ seq: 182, code: '182-TST 002-1#2' }, { seq: 182, code: '182-TST 002-1#3' }]);
+  assert.equal(plan.placements[0].parcelsOn, undefined);
+});
+
+test('a row without a tracking number on a number that already has a parcel is taken as that parcel', () => {
+  const plan = planDailyDrivers([{ Route: '1112-TST 002-1', Sequence: 5, DriverName: 'Bo Li', TrackingNo: 'X1' }, { Route: '1112-TST 002-1', Sequence: 5, DriverName: 'Bo Li', TrackingNo: '' }], lookups());
+  assert.deepEqual(plan.codes, ['5-TST 002-1', '5-TST 002-1']);
+  assert.deepEqual(plan.placements[0].extras, []);
 });
 
 test('a row that is not placed can never take over a placed driver\'s delivery code', () => {
