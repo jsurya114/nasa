@@ -227,7 +227,8 @@ export const  syncJourneyDeliveries = async (journey_id, driver_id, route_id, st
       SET 
         driver_id = $1, 
         route_id = $2,
-        seq_route_code = d.sequence_number || '-' || r.route_code_in_string
+        -- A second parcel on a sequence number (daily file) keeps its "#n" ending, so it stays its own delivery.
+        seq_route_code = d.sequence_number || '-' || r.route_code_in_string || COALESCE(substring(d.seq_route_code from '#[0-9]+$'), '')
       FROM routes r
       WHERE d.dashboard_data_id = $3 
       AND r.id = $2

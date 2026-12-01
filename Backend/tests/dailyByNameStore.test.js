@@ -88,6 +88,26 @@ test('daily by name: lookups, days created from the file, re-upload, paid days a
     assert.deepEqual([afterPaid.rebuilt, afterPaid.created, afterPaid.clashes], [0, 0, 1]);
     assert.ok(wrong);
     assert.equal(await deleteChoice(db, 'subroutes', subId), 1);
+
+    // The carrier gave two different parcels the same sequence number: both are deliveries (the client found 120 instead of 122). A re-upload
+    // keeps them, and editing the journey keeps the second one's "#2" code.
+    const day3 = '2026-11-12';
+    const dee = await driver(`Dee ${tag}`);
+    const parcels = [[40, 'P40'], [41, 'P41a'], [41, 'P41b'], [42, 'P42']].map(([Sequence, TrackingNo]) => ({ Route: `1112-${main}`, Sequence, DriverName: `Dee ${tag}`, TrackingNo }));
+    const uploadDay3 = async () => {
+      await releaseFileDays(db, { mainCodes: [main], uploadDate: day3 });
+      await applyDailyPlan(db, planDailyDrivers(parcels, await loadDailyLookups(db, { mainCodes: [main], uploadDate: day3 })), day3);
+      return (await db.query('SELECT seq_route_code FROM deliveries WHERE driver_set_date = $1 AND driver_id = $2 ORDER BY seq_route_code', [day3, dee.id])).rows.map((r) => r.seq_route_code);
+    };
+    const expected = [`40-${main}`, `41-${main}`, `41-${main}#2`, `42-${main}`];
+    assert.deepEqual(await uploadDay3(), expected);
+    assert.deepEqual(await uploadDay3(), expected);
+    const deeDay = await one('SELECT id, packages FROM dashboard_data WHERE journey_date = $1 AND driver_id = $2', [day3, dee.id]);
+    assert.equal(deeDay.packages, 4);
+    const { syncJourneyDeliveries } = await import('../services/driver/journeyQueries.js');
+    await syncJourneyDeliveries(deeDay.id, dee.id, mainRoute.id, 40, 42, day3, db);
+    const afterEdit = (await db.query('SELECT seq_route_code FROM deliveries WHERE dashboard_data_id = $1 ORDER BY seq_route_code', [deeDay.id])).rows.map((r) => r.seq_route_code);
+    assert.deepEqual(afterEdit, expected);
   } finally {
     await db.query('ROLLBACK');
     db.release();
