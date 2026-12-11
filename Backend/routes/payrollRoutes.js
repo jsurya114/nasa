@@ -16,7 +16,7 @@ import { getPaymentRuns, getPaymentReview, postForcePayment, postPaymentRecord }
 import { getEvereePreview } from '../controllers/payroll/evereeBatchController.js';
 import { getBatch as getEvereeBatch, getRunBatches as getEvereeRunBatches, getSettings as getEvereeCitySettings, postBatch as postEvereeBatch, postRetry as postEvereeBatchRetry, postCheck as postEvereeBatchCheck, putSettings as putEvereeCitySettings } from '../controllers/payroll/evereePaymentController.js';
 import { getStatus as getEvereeStatus, postCheck as postEvereeCheck } from '../controllers/payroll/evereeController.js';
-import { getWorkers as getEvereeWorkers, postLink as postEvereeLink, postLookup as postEvereeLookup, postRefresh as postEvereeRefresh, postSandboxWorker as postEvereeSandboxWorker, postUnlink as postEvereeUnlink } from '../controllers/payroll/evereeWorkerController.js';
+import { getWorkers as getEvereeWorkers, postLink as postEvereeLink, postLookup as postEvereeLookup, postRefresh as postEvereeRefresh, postReset as postEvereeReset, postSandboxWorker as postEvereeSandboxWorker, postUnlink as postEvereeUnlink } from '../controllers/payroll/evereeWorkerController.js';
 import { getCallback as getQuickbooksCallback, getStatus as getQuickbooksStatus, getVendors as getQuickbooksVendors, postCheck as postQuickbooksCheck, postConnect as postQuickbooksConnect, postLink as postQuickbooksLink, postLookup as postQuickbooksLookup, postUnlink as postQuickbooksUnlink } from '../controllers/payroll/quickbooksController.js';
 import { getBatch as getQuickbooksBatch, getPreview as getQuickbooksPreview, getRunBatches as getQuickbooksRunBatches, getSettings as getQuickbooksSettings, postBatch as postQuickbooksBatch, postRetry as postQuickbooksBatchRetry, putSettings as putQuickbooksSettings } from '../controllers/payroll/quickbooksPaymentController.js';
 import { getAdminStatement, getDriverBalanceList, getDriverDashboardSummary, getDriverStatementList } from '../controllers/payroll/statementController.js';
@@ -95,6 +95,8 @@ router.post('/everee/workers/link', postEvereeLink);
 router.post('/everee/workers/refresh', postEvereeRefresh);
 router.post('/everee/workers/unlink', postEvereeUnlink);
 router.post('/everee/workers/sandbox-test', postEvereeSandboxWorker);
+// Lets a driver who is held for review start Everee setup again. Refused for a linked or unlinked driver.
+router.post('/everee/workers/reset', postEvereeReset);
 // City payment batch review (#144): read-only; says who could be paid and why not.
 router.get('/runs/:runId/batch-review', getBatchReview);
 router.get('/payments/runs', getPaymentRuns);
