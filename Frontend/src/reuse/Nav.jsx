@@ -35,8 +35,8 @@ function Nav() {
     { to: "/admin/driver-availability", Icon: CalendarDays, label: "Availability" },
     { to: "/admin/agreements", Icon: FileText, label: "Agreements" },
     { to: "/admin/claims", Icon: FileWarning, label: "Claims" },
-    { to: "/admin/daily-matching", Icon: UserCheck, label: "Daily drivers" },
-    // Pay runs, Insights and Statements are for the super admin only. Payroll and Invoices are also for the admins the super admin switched them on for.
+    // Daily drivers, Pay runs, Insights and Statements are for the super admin only. Payroll and Invoices are also for the admins the super admin switched them on for.
+    ...(isSuperAdmin ? [{ to: "/admin/daily-matching", Icon: UserCheck, label: "Daily drivers" }] : []),
     ...(canUsePayroll ? [{ to: "/admin/payroll", Icon: Wallet, label: "Payroll" }] : []),
     ...(isSuperAdmin ? [
       { to: "/admin/pay-runs", Icon: Banknote, label: "Pay runs" },
