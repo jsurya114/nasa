@@ -83,10 +83,10 @@ function App() {
               <Route path="/admin/journeys" element={<AdminJourney />} />
               <Route path="/admin/driver-availability" element={<AdminDriverAvailability />} />
               <Route path="/admin/claims" element={<AdminClaims />} />
-              <Route path="/admin/daily-matching" element={<DailyMatching />} />
               <Route path="/admin/profile" element={<AdminProfile />} />
               <Route path="/admin/delete-account" element={<DeleteAccount area="admin" />} />
               <Route element={<SuperAdminRoute />}>
+                <Route path="/admin/daily-matching" element={<DailyMatching />} />
                 <Route path="/admin/payment-setup" element={<AdminPaymentSetupOverview />} />
                 <Route path="/admin/pay-runs" element={<AdminPayRuns />} />
                 <Route path="/admin/insights" element={<AdminInsights />} />

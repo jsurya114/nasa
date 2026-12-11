@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Provider } from "react-redux";
+import { configureStore } from "@reduxjs/toolkit";
 import DailyByNameResult from "./DailyByNameResult";
 import { mainRoutesWithSubs } from "./dailyMatchingApi.js";
 
@@ -19,7 +21,8 @@ const RESULT = {
   clashes: none,
   paidDays: none,
 };
-const show = (byName) => render(<MemoryRouter><DailyByNameResult byName={byName} /></MemoryRouter>);
+const storeFor = (isSuperAdmin) => configureStore({ reducer: { admin: () => ({ isSuperAdmin }) } });
+const show = (byName, isSuperAdmin = true) => render(<Provider store={storeFor(isSuperAdmin)}><MemoryRouter><DailyByNameResult byName={byName} /></MemoryRouter></Provider>);
 
 describe("drivers found by name, after a daily upload", () => {
   it("adds up every row and lists what needs a look, with a link to match a name", () => {
@@ -29,6 +32,12 @@ describe("drivers found by name, after a daily upload", () => {
     expect(screen.getByText(/Paid at the main route's price/)).toBeTruthy();
     expect(screen.getByText(/Bo Li · TST 001-1 · 4 parcels/)).toBeTruthy();
     expect(screen.getByText(/Di Ng · TST 001-1 → TST 001-1:A/)).toBeTruthy();
+  });
+
+  it("gives a city admin no Match link, and says to ask the super admin", () => {
+    show(RESULT, false);
+    expect(screen.queryByRole("link", { name: "Match" })).toBeNull();
+    expect(screen.getByText(/Ask the super admin to match each name/)).toBeTruthy();
   });
 
   it("flags counts that do not add up, and shows nothing when the server sent nothing", () => {
@@ -53,7 +62,7 @@ describe("the Match link", () => {
       const loc = useLocation();
       return <p data-testid="target">{`${loc.pathname}${loc.search}|${loc.state?.cityId}|${loc.state?.name}`}</p>;
     };
-    render(<MemoryRouter><Routes><Route path="/" element={<DailyByNameResult byName={RESULT} />} /><Route path="/admin/daily-matching" element={<Target />} /></Routes></MemoryRouter>);
+    render(<Provider store={storeFor(true)}><MemoryRouter><Routes><Route path="/" element={<DailyByNameResult byName={RESULT} />} /><Route path="/admin/daily-matching" element={<Target />} /></Routes></MemoryRouter></Provider>);
     fireEvent.click(screen.getByRole("link", { name: "Match" }));
     expect(screen.getByTestId("target").textContent).toBe("/admin/daily-matching|3|Ana P.");
   });

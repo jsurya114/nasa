@@ -78,11 +78,11 @@ router.put('/update-admin/:id', superAdminAuth, updateAdmin);
 
 router.post('/doubleStop/dailyFileUpload', upload.single('file'), DailyExcelUpload)
 
-// Remembered choices of the daily upload that finds drivers by name (admin, own cities only)
-router.get('/daily-matching', getDailyChoices);
-router.put('/daily-matching/names', putNameMatch);
-router.put('/daily-matching/subroutes', putSubRouteChoice);
-router.delete('/daily-matching/:kind/:id', deleteDailyChoice);
+// Remembered choices of the daily upload that finds drivers by name (super admin only)
+router.get('/daily-matching', superAdminAuth, getDailyChoices);
+router.put('/daily-matching/names', superAdminAuth, putNameMatch);
+router.put('/daily-matching/subroutes', superAdminAuth, putSubRouteChoice);
+router.delete('/daily-matching/:kind/:id', superAdminAuth, deleteDailyChoice);
 
 router.get("/journeys/paginated", adminJourneyController.fetchPaginatedJourneys);
 router.get("/journeys", adminJourneyController.fetchAllJourneys)
