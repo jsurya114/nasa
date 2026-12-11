@@ -7,6 +7,7 @@ import { PayrollError } from '../../services/payroll/payRuns/payRunStore.js';
 import {
   createSandboxWorker, linkDriver, listCityWorkers, lookupDriver, refreshWorker, unlinkDriver,
 } from '../../services/payments/everee/workerStore.js';
+import { resetOnboarding } from '../../services/payments/everee/resetOnboarding.js';
 
 const id = (value) => (/^\d{1,12}$/.test(String(value ?? '')) && Number(value) > 0 ? Number(value) : null);
 const workerIdOf = (value) => (typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value) ? value : null);
@@ -51,5 +52,7 @@ export const postUnlink = run('unlink', (req) => {
   const { cityId, driverId } = need(scope(req.body ?? {}), ['cityId', 'driverId']);
   return unlinkDriver(pool, req.admin, { cityId, driverId, linkId: id(req.body?.linkId), reason: req.body?.reason, acknowledgeOutstanding: req.body?.acknowledgeOutstanding === true });
 });
+
+export const postReset = run('reset', (req) => resetOnboarding(pool, req.admin, need(scope(req.body ?? {}), ['cityId', 'driverId'])));
 
 export const postSandboxWorker = run('sandbox worker', (req) => createSandboxWorker(pool, req.admin, need(scope(req.body ?? {}), ['cityId', 'driverId'])));
