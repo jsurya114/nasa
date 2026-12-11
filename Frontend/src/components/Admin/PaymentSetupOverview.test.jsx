@@ -70,3 +70,32 @@ it("shows the server's refusal when the details changed again, and offers no but
   expect((await screen.findByRole("alert")).textContent).toMatch(/changed or were already confirmed/);
   expect(screen.getAllByRole("button", {name: "Confirm contact details"})).toHaveLength(1);
 });
+const stuckDriver = { ...heldDriver, driverId: 51, name: "Stuck Driver", reason: "possible_existing_worker", contactChangedAt: undefined };
+it("resets a held driver only after the admin confirms, then says what to do next", async () => {
+  const posts = [];
+  await mount(async c => {
+    if (c.method === "post") { posts.push(c); return {status: 200, data: {reset: true}}; }
+    return {status: 200, data: result({drivers: [stuckDriver], total: 1})};
+  });
+  fireEvent.click(await screen.findByRole("button", {name: "Reset setup"}));
+  expect(posts).toHaveLength(0);
+  fireEvent.click(screen.getByRole("button", {name: "Cancel"}));
+  expect(posts).toHaveLength(0);
+  fireEvent.click(screen.getByRole("button", {name: "Reset setup"}));
+  fireEvent.click(screen.getByRole("button", {name: "Yes, reset"}));
+  await waitFor(() => expect(posts).toHaveLength(1));
+  expect(posts[0].url).toBe("/admin/payroll/everee/workers/reset");
+  expect(JSON.parse(posts[0].data)).toEqual({cityId: 7, driverId: 51});
+  expect((await screen.findByRole("status")).textContent).toMatch(/Setup reset for Stuck Driver/);
+});
+it("shows why a reset was refused, and offers no reset for holds that have their own way out", async () => {
+  await mount(async c => {
+    if (c.method === "post") return {status: 409, data: {message: "there is nothing to reset for this driver; reload the page"}};
+    const others = ["contact_changed", "previously_unlinked", "link_not_verified_for_tenant"].map((reason, i) => ({...stuckDriver, driverId: 60 + i, name: `Other ${i}`, reason}));
+    return {status: 200, data: result({drivers: [stuckDriver, ...others, {...stuckDriver, driverId: 70, name: "Done Driver", state: "complete", reason: null}], total: 5})};
+  });
+  fireEvent.click(await screen.findByRole("button", {name: "Reset setup"}));
+  expect(screen.getAllByRole("button", {name: /reset/i})).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", {name: "Yes, reset"}));
+  expect((await screen.findByRole("alert")).textContent).toMatch(/nothing to reset/);
+});
