@@ -4,7 +4,7 @@ import { installServer, resetBrowser } from "../../../test/fakeShell.js";
 
 // "Force mark as paid" for one driver: a date, a written reason and an explicit confirmation, then one request. The server decides; this collects and shows.
 const DRIVER = { statementId: 31, driverName: "Dee Test", amounts: { net: "190.00" } };
-const mount = async (reply, onDone = vi.fn()) => {
+const mount = async (reply, onDone = vi.fn(), driver = DRIVER) => {
   const posts = [];
   await installServer(async (config) => {
     posts.push({ url: config.url, body: JSON.parse(config.data) });
@@ -12,7 +12,7 @@ const mount = async (reply, onDone = vi.fn()) => {
   });
   const { default: ForcePaymentPanel } = await import("./ForcePaymentPanel.jsx");
   const onSubmitForm = vi.fn((e) => e.preventDefault());
-  render(<form onSubmit={onSubmitForm}><ForcePaymentPanel runId={7} driver={DRIVER} onDone={onDone} /></form>);
+  render(<form onSubmit={onSubmitForm}><ForcePaymentPanel runId={7} driver={driver} onDone={onDone} /></form>);
   return { posts, onDone, onSubmitForm };
 };
 const open = () => fireEvent.click(screen.getByRole("button", { name: "Force mark as paid" }));
@@ -45,6 +45,14 @@ it("opens on request, says what it does, and cannot be sent without a reason and
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("group")).toBeNull();
   expect(s.posts).toHaveLength(0);
+});
+
+it("for a $0 driver says there is nothing to pay, without the double payment warning", async () => {
+  await mount(() => ({ status: 200, data: {} }), vi.fn(), { ...DRIVER, amounts: { net: "0.00" } });
+  open();
+  const panel = screen.getByRole("group", { name: "Force mark Dee Test as paid" });
+  expect(panel.textContent).toMatch(/nothing to pay Dee Test \(\$0\.00\)/);
+  expect(panel.textContent).not.toMatch(/outside NASA|paid twice/);
 });
 
 it("sends the chosen driver, the date, the trimmed reason and the confirmation once, then closes and tells the caller", async () => {

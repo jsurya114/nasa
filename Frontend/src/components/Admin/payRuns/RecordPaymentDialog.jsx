@@ -595,7 +595,7 @@ export default function RecordPaymentDialog({
                           {d.providerPayment && (
                             <ProviderPaymentLine payment={d.providerPayment} />
                           )}
-                          {!readOnly && !paid(d) && !(quickbooksAvailable && typeOf(d) === "DESI") && (
+                          {!readOnly && !paid(d) && !(quickbooksAvailable && typeOf(d) === "DESI" && Number(d.amounts.net) !== 0) && (
                             <ForcePaymentPanel runId={runId} driver={d} onDone={afterForce} />
                           )}
                         </li>

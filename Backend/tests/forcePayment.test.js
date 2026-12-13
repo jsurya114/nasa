@@ -56,8 +56,9 @@ test('force mark as paid: a super admin only, for any payment status, with a rea
     const driver = async (n) => (await one("INSERT INTO drivers (password, name, email, driver_code, city_id, enabled) VALUES ('x', $1, $2, $3, $4, true) RETURNING id",
       [`Force Driver ${n}`, `f${n}${tag}@example.com`, 8810000 + n, city])).id;
     const [d1, d2, d3, d4, d5, d6, d7] = [await driver(1), await driver(2), await driver(3), await driver(4), await driver(5), await driver(6), await driver(7)];
+    const d8 = await driver(8); // earned nothing: a $0 statement
     const rowOf = {};
-    for (const [d, gross] of [[d1, '100.00'], [d2, '50.00'], [d3, '25.00'], [d4, '10.00'], [d5, '5.00'], [d6, '6.00'], [d7, '7.00']]) {
+    for (const [d, gross] of [[d1, '100.00'], [d2, '50.00'], [d3, '25.00'], [d4, '10.00'], [d5, '5.00'], [d6, '6.00'], [d7, '7.00'], [d8, '0.00']]) {
       const dd = (await one('INSERT INTO dashboard_data (driver_id, route_id, start_seq, end_seq, journey_date, packages) VALUES ($1,$2,0,0,$3,10) RETURNING id', [d, route, '2026-11-02'])).id;
       rowOf[d] = (await one('UPDATE payment_dashboard SET closed = true, paid = false, driver_payment = $2, insurance_deduction = 0 WHERE dashboard_data_id = $1 RETURNING id', [dd, gross])).id;
     }
@@ -242,6 +243,10 @@ test('force mark as paid: a super admin only, for any payment status, with a rea
         assert.notEqual((await stmt(d6)).payout_status, 'paid');
         await force(d7);
         assert.equal((await stmt(d7)).payout_status, 'paid', 'a Local driver is still marked paid');
+        await db.query("UPDATE drivers SET driver_type = 'DESI' WHERE id = $1", [d8]);
+        assert.equal(Number(sOf[d8].net), 0);
+        await force(d8);
+        assert.equal((await stmt(d8)).payout_status, 'paid', 'a $0 Desi statement has nothing to record in QuickBooks, so it is marked paid');
         process.env.QUICKBOOKS_PAYMENTS_ENABLED = 'false';
         await force(d6);
         assert.equal((await stmt(d6)).payout_status, 'paid', 'with QuickBooks payments off, a Desi driver is marked paid by force');
