@@ -4,7 +4,7 @@ import logger from '../../utils/logger.js';
 import { getAllowedJobs, isCityLimited } from '../../services/admin/adminCityAccess.js';
 import { ChoiceError, cityOfChoice, deleteChoice, listChoices, listDailyCities, saveNameMatch, saveSubRouteChoice } from '../../services/admin/dailyByName/dailyChoices.js';
 
-// Admin (super admin, or a city admin for their own cities): the remembered choices of the daily upload that finds drivers by name.
+// The remembered choices of the daily upload that finds drivers by name. The routes let only the super admin through.
 const positive = (value) => (Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : null);
 
 const mayUseCity = async (user, cityId) => {
