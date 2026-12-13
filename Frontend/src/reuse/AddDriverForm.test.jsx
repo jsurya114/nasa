@@ -123,3 +123,14 @@ describe("Add driver form: the phone number is required", () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Add / Edit driver form: the browser's saved sign-in", () => {
+  it("is not filled in: both password boxes ask for a new password and the identity boxes are not autofilled", () => {
+    mount({ isEdit: true, editData: { name: "Dee Test", email: "dee@example.com", driver_code: 123 } });
+    for (const box of [screen.getByPlaceholderText(/New Password/), screen.getByPlaceholderText("Confirm Password")]) {
+      expect(box.getAttribute("autocomplete")).toBe("new-password");
+      expect(box.value).toBe("");
+    }
+    for (const name of ["Driver Name", "Email", "Driver Code"]) expect(screen.getByPlaceholderText(name).getAttribute("autocomplete")).toBe("off");
+  });
+});
