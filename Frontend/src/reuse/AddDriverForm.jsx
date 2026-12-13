@@ -123,6 +123,7 @@ function AddDriverForm({ onSubmit, editData, isEdit, onCancel }) {
       <input
         type="text"
         name="name"
+        autoComplete="off"
         value={form.name}
         onChange={handleChange}
         placeholder="Driver Name"
@@ -133,6 +134,7 @@ function AddDriverForm({ onSubmit, editData, isEdit, onCancel }) {
       <input
         type="email"
         name="email"
+        autoComplete="off"
         value={form.email}
         onChange={handleChange}
         placeholder="Email"
@@ -156,6 +158,7 @@ function AddDriverForm({ onSubmit, editData, isEdit, onCancel }) {
       <input
         type="number"
         name="driver_code"
+        autoComplete="off"
         value={form.driver_code}
         onChange={handleChange}
         placeholder="Driver Code"
@@ -170,6 +173,7 @@ function AddDriverForm({ onSubmit, editData, isEdit, onCancel }) {
         <input
           type="password"
           name="password"
+          autoComplete="new-password"
           value={form.password}
           onChange={handleChange}
           placeholder={isEdit ? "New Password (leave blank to keep current)" : "Password"}
@@ -189,6 +193,7 @@ function AddDriverForm({ onSubmit, editData, isEdit, onCancel }) {
       <input
         type="password"
         name="confirmPassword"
+        autoComplete="new-password"
         value={form.confirmPassword}
         onChange={handleChange}
         placeholder="Confirm Password"
