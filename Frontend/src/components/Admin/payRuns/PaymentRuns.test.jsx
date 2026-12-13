@@ -26,11 +26,12 @@ const setup = async ({
   history = false,
   lostReply = false,
   desi = false,
+  desiNet = "190.00",
   quickbooks = false,
 } = {}) => {
   const drivers = [
     driver(1, "Dee Test", "40.00"),
-    driver(2, "Eli Test", "190.00"),
+    driver(2, "Eli Test", desiNet),
   ];
   if (desi) drivers[1].driverType = "DESI";
   if (blocked) {
@@ -414,6 +415,14 @@ it("with QuickBooks payments on, a Desi driver is not offered the forced mark (t
   expect(within(dialog).queryByRole("button", { name: "Force mark as paid" })).toBeNull();
   fireEvent.click(within(dialog).getByRole("tab", { name: /Local drivers/ }));
   expect(await within(dialog).findAllByRole("button", { name: "Force mark as paid" })).toHaveLength(1);
+});
+
+it("with QuickBooks payments on, a Desi driver with $0 is still offered the forced mark", async () => {
+  await setup({ blocked: true, desi: true, desiNet: "0.00", quickbooks: true });
+  fireEvent.click(await screen.findByRole("button", { name: "Pay to drivers" }));
+  const dialog = await screen.findByRole("dialog");
+  await within(dialog).findByText("Eli Test");
+  expect(within(dialog).getAllByRole("button", { name: "Force mark as paid" })).toHaveLength(1);
 });
 
 it("with QuickBooks payments off, a Desi driver is offered the forced mark", async () => {

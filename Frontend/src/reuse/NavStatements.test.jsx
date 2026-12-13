@@ -26,6 +26,12 @@ describe("the admin menu", () => {
     expect(owner).toContainEqual(["Insights", "/admin/insights"]);
   });
 
+  it("shows Daily drivers to the owner only", async () => {
+    expect(await links(true)).toContainEqual(["Daily drivers", "/admin/daily-matching"]);
+    cleanup();
+    expect((await links(false)).some(([label]) => label === "Daily drivers")).toBe(false);
+  });
+
   it("has no Statements or Insights tab for a city admin", async () => {
     const city = await links(false);
     expect(city.some(([label]) => label === "Statements" || label === "Insights")).toBe(false);
